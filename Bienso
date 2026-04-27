@@ -1,0 +1,161 @@
+local player = game.Players.LocalPlayer
+local gui = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
+
+--------------------------------------------------
+-- 🎨 UI CHÍNH
+--------------------------------------------------
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.new(0.2, 0, 0.45, 0)
+frame.Position = UDim2.new(0.4, 0, 0.25, 0)
+frame.BackgroundColor3 = Color3.fromRGB(25,25,25)
+frame.Active = true
+frame.Draggable = true
+
+-- Nút đóng
+local closeBtn = Instance.new("TextButton", frame)
+closeBtn.Size = UDim2.new(0,30,0,30)
+closeBtn.Position = UDim2.new(1,-35,0,5)
+closeBtn.Text = "X"
+closeBtn.MouseButton1Click:Connect(function()
+	frame.Visible = false
+end)
+
+-- Toggle biến ẩn
+local toggleBtn = Instance.new("TextButton", frame)
+toggleBtn.Size = UDim2.new(0,140,0,25)
+toggleBtn.Position = UDim2.new(0,5,0,5)
+toggleBtn.Text = "Biến ẩn: OFF"
+
+local showHidden = false
+
+-- Scroll
+local scroll = Instance.new("ScrollingFrame", frame)
+scroll.Size = UDim2.new(1, -10, 1, -40)
+scroll.Position = UDim2.new(0,5,0,35)
+scroll.CanvasSize = UDim2.new(0,0,5,0)
+
+local layout = Instance.new("UIListLayout", scroll)
+
+--------------------------------------------------
+-- 📌 BIẾN
+--------------------------------------------------
+local debugVars = {
+	{ name = "Speed", value = 16 },
+	{ name = "JumpPower", value = 50 },
+	{ name = "Gold", value = 100 },
+
+	-- 🔒 biến ẩn
+	{ name = "AdminMode", value = true, hidden = true },
+	{ name = "SecretMultiplier", value = 5, hidden = true },
+}
+
+--------------------------------------------------
+-- 🧠 LẤY NHÂN VẬT
+--------------------------------------------------
+local function getHumanoid()
+	local char = player.Character or player.CharacterAdded:Wait()
+	return char:WaitForChild("Humanoid")
+end
+
+--------------------------------------------------
+-- ⚙️ ÁP DỤNG VÀO GAME
+--------------------------------------------------
+local function applyToCharacter()
+	local humanoid = player.Character and player.Character:FindFirstChild("Humanoid")
+	if not humanoid then return end
+
+	for _, data in pairs(debugVars) do
+		if data.name == "Speed" then
+			humanoid.WalkSpeed = data.value
+		end
+		
+		if data.name == "JumpPower" then
+			humanoid.JumpPower = data.value
+		end
+	end
+end
+
+--------------------------------------------------
+-- 🔄 UI RENDER
+--------------------------------------------------
+local function clearUI()
+	for _, v in pairs(scroll:GetChildren()) do
+		if v:IsA("Frame") then
+			v:Destroy()
+		end
+	end
+end
+
+local function render()
+	clearUI()
+
+	for _, data in pairs(debugVars) do
+		if data.hidden and not showHidden then
+			continue
+		end
+
+		local container = Instance.new("Frame", scroll)
+		container.Size = UDim2.new(1,0,0,40)
+		container.BackgroundTransparency = 1
+
+		local label = Instance.new("TextLabel", container)
+		label.Size = UDim2.new(0.4,0,1,0)
+		label.Text = data.name
+		label.TextColor3 = data.hidden and Color3.fromRGB(255,200,100) or Color3.new(1,1,1)
+		label.BackgroundTransparency = 1
+
+		local box = Instance.new("TextBox", container)
+		box.Size = UDim2.new(0.6,-5,1,0)
+		box.Position = UDim2.new(0.4,5,0,0)
+		box.Text = tostring(data.value)
+		box.BackgroundColor3 = Color3.fromRGB(45,45,45)
+		box.TextColor3 = Color3.new(1,1,1)
+
+		box.FocusLost:Connect(function()
+			local newVal = box.Text
+
+			if tonumber(newVal) then
+				data.value = tonumber(newVal)
+			elseif newVal == "true" or newVal == "false" then
+				data.value = (newVal == "true")
+			else
+				data.value = newVal
+			end
+
+			box.Text = tostring(data.value)
+			applyToCharacter()
+		end)
+	end
+end
+
+--------------------------------------------------
+-- 🔘 TOGGLE
+--------------------------------------------------
+toggleBtn.MouseButton1Click:Connect(function()
+	showHidden = not showHidden
+	toggleBtn.Text = "Biến ẩn: " .. (showHidden and "ON" or "OFF")
+	render()
+end)
+
+--------------------------------------------------
+-- 🔄 UPDATE LIÊN TỤC
+--------------------------------------------------
+task.spawn(function()
+	while true do
+		applyToCharacter()
+		task.wait(0.2)
+	end
+end)
+
+--------------------------------------------------
+-- 💀 RESPAWN
+--------------------------------------------------
+player.CharacterAdded:Connect(function()
+	task.wait(0.5)
+	applyToCharacter()
+end)
+
+--------------------------------------------------
+-- 🚀 START
+--------------------------------------------------
+render()
